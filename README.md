@@ -3,73 +3,99 @@
 [![PyPI](https://img.shields.io/pypi/v/humblebundle-downloader.svg)](https://pypi.python.org/pypi/humblebundle-downloader)
 [![PyPI](https://img.shields.io/pypi/l/humblebundle-downloader.svg)](https://pypi.python.org/pypi/humblebundle-downloader)
 
-**Download all of your content from your Humble Bundle Library!**  
+**Download all of your content from your Humble Bundle Library!**
 
 The first time this runs it may take a while because it will download everything.
-After that it will only download the content that has been updated or is missing.  
-
+After that it will only download the content that has been updated or is missing.
 
 ## Features
 
+- supports Humble Bundle's current Next.js / Ory session library (`ory_session_*`) as well as the legacy `_simpleauth_sess` API
 - support for Humble Trove _(`--trove` flag)_
 - downloads new and updated content from your Humble Bundle Library on each run _(only check for updates if using `--update`)_
+- optional flat 2-level `<bundle_lowercase_underscores>/<file>` layout that reuses matching existing bundle folders _(`--flat` flag)_
+- skip files (and extracted archive directories) already present on disk and record them in `.cache.json` _(`--skip-existing` flag)_
+- preview planned bundle folders, skipped files, and download totals without writing anything _(`--dry-run` flag)_
 - cli command for easy use (downloading will also work on a headless system)
 - works for SSO and 2FA accounts
 - optional progress bar for each item downloaded _(`--progress` flag)_
 - optional filter by file types using an include _or_ exclude list _(`--include/--exclude` flag)_
 - optional filter by platform types like video, ebook, etc... _(`--platform` flag)_
 
-
 ## Install
 
+### Using `uv` (recommended for local development / fork)
 
-### Using PIP
+```bash
+uv venv .venv
+uv pip install --python .venv/bin/python -e .
+```
 
-`pip install humblebundle-downloader`
+### Using `pip`
 
+```bash
+pip install .
+```
 
-### Using docker
+### Using Docker
 
-Remember to mount your download directory in the container using dockers `-v` argument.
-`docker run ghcr.io/xtream1101/humblebundle-downloader -h`
+Remember to mount your download directory in the container using Docker's `-v` argument:
 
+```bash
+docker run ghcr.io/xtream1101/humblebundle-downloader -h
+```
 
 ## Instructions
 
-
 ### 1. Getting cookies
 
-First thing to do is get your account cookies.
-This can be done by getting a browser extension that lets you see or export your cookies.
+Log in to `https://www.humblebundle.com/home/library` in your browser and open Developer Tools (`F12`).
 
-- **Method 1 (recommended)**
-    - Get the value of the cookie called `_simpleauth_sess` and pass that value using `-s 'COOKIE_VALUE'`
-    - Note: The quotes in the cookie value are part of the value, you might need to wrap the entire value
-      (including double quotes) in single quotes. Some suggestions for common issues can be found in [issue #50](https://github.com/xtream1101/humblebundle-downloader/issues/50)
+- **Chrome / Brave / Edge:** Application -> Cookies -> `https://www.humblebundle.com`
+- **Firefox:** Storage -> Cookies -> `https://www.humblebundle.com`
 
-- **Method 2**
-    - Export the cookies in the Netscape format using an extension.  
-      If your exported cookie file is not working, it may be a formatting issue.
-      This can be fixed by running the command `curl -b cookies.orig.txt --cookie-jar cookies.txt http://bogus`
+Depending on your account/session, Humble Bundle sets either:
+- `ory_session_<id>` (current Ory Kratos auth), or
+- `_simpleauth_sess` (legacy auth)
 
+Save the cookie into a restricted local file (do not commit this file):
 
-### 2. Downloading your library
+```bash
+umask 077 && cat > cookies.txt
+```
 
-Use the following command to download your Humble Bundle Library:  
-`hbd --cookie-file cookies.txt --library-path "Downloaded Library" --progress`  
-_If using the docker image, exclude the `hbd` part of the command_
+Paste one of the following formats, press `Enter`, then `Ctrl+D`:
+- `ory_session_<id>=<VALUE>` (recommended for current Humble Bundle accounts)
+- `_simpleauth_sess="<VALUE>"` or the bare quoted value `"<VALUE>"`
+- Or a Netscape-format `cookies.txt` export from a browser extension (if formatting fails, normalize with `curl -b cookies.orig.txt --cookie-jar cookies.txt http://bogus`)
 
-This directory structure will be used:  
-`Downloaded Library/Purchase Name/Item Name/downloaded_file.ext`
+Alternatively, pass legacy `_simpleauth_sess` directly with `-s '"COOKIE_VALUE"'`.
 
+### 2. Preview with `--dry-run`
+
+Before downloading a large library, preview bundle matching and total download size:
+
+```bash
+hbd --cookie-file cookies.txt --library-path "/path/to/humblebundle" --flat --skip-existing --dry-run
+```
+
+### 3. Downloading your library
+
+Default 3-level layout (`Library/Purchase Name/Item Name/file.ext`):
+
+```bash
+hbd --cookie-file cookies.txt --library-path "Downloaded Library" --progress
+```
+
+Flat 2-level layout (`Library/bundle_name_lowercase_underscores/file.ext`) reusing existing bundle folders and skipping files already on disk:
+
+```bash
+hbd --cookie-file cookies.txt --library-path "/path/to/humblebundle" --flat --skip-existing --progress
+```
 
 ## Notes
 
-- Inside your library folder a file named `.cache.json` is saved and keeps track of the files that have been downloaded.
-  This way running the download command again pointing to the same directory will only download new or updated files.
-- Use `--help` with all `hbd` commands to see available options
-- Find supported platforms for the `--platform` flag by visiting your Humble Bundle Library
-  and look under the **Platform** dropdown
-- Download select bundles by using the `-k` or `--keys` flag.
-  Find these keys by going to your _Purchases_ section,
-  click on a products and there should be a `downloads?key=XXXX` in the url.
+- Inside your library folder, `.cache.json` tracks downloaded and skipped files so subsequent runs are fast and resumable.
+- Use `--help` to see all available options.
+- Find supported platforms for `--platform` under the **Platform** dropdown in your Humble Bundle Library.
+- Download specific bundles with `-k` / `--keys` using either a v2 bundle UUID (from `/home/library/<uuid>`) or a legacy purchase key (`downloads?key=XXXX`).

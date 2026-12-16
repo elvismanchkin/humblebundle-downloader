@@ -1,5 +1,10 @@
 *egg-info
 __pycache__
 *cookies.txt
+cookies*
+.venv/
+.pytest_cache/
+.cache.json
+*.log
 .tox/
 .ruff_cache/

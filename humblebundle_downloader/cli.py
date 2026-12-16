@@ -93,6 +93,24 @@ def parse_args(args):
             "products/bundle download page. Can set multiple"
         ),
     )
+    parser.add_argument(
+        "--flat",
+        action="store_true",
+        help=(
+            "Use flat 2-level <bundle_lowercase_underscores>/<file> layout "
+            "and reuse matching existing bundle folders"
+        ),
+    )
+    parser.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="Skip downloading files that already exist on disk and cache them",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show planned bundle folders and files without downloading or modifying cache",
+    )
 
     return parser.parse_args(args)
 
@@ -113,4 +131,7 @@ def cli():
         purchase_keys=cli_args.keys,
         trove=cli_args.trove,
         update=cli_args.update,
+        flat_layout=cli_args.flat,
+        skip_existing=cli_args.skip_existing,
+        dry_run=cli_args.dry_run,
     ).start()
